@@ -1,0 +1,6 @@
+{
+  "name": "BuildMind AI Construction Ecosystem",
+  "description": "Multi-tenant AI construction management platform with deterministic BOQ/RAB engine, 9 specialized AI employees, and Laravel 12 modular monolith architecture.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

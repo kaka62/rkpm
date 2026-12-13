@@ -1,0 +1,105 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: buildmind-laravel-app
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - buildmind-net
+
+  horizon:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: buildmind-horizon
+    command: php artisan horizon
+    restart: unless-stopped
+    env_file:
+      - .env
+    depends_on:
+      - app
+      - redis
+      - postgres
+    networks:
+      - buildmind-net
+
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: buildmind-postgres-pgvector
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: buildmind
+      POSTGRES_USER: buildmind_user
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U buildmind_user -d buildmind"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - buildmind-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: buildmind-redis
+    command: redis-server --appendonly yes
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - buildmind-net
+
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: buildmind-n8n
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_BASIC_AUTH_ACTIVE=true
+      - N8N_BASIC_AUTH_USER=${N8N_USER}
+      - N8N_BASIC_AUTH_PASSWORD=${N8N_PASSWORD}
+    volumes:
+      - n8ndata:/home/node/.n8n
+    networks:
+      - buildmind-net
+
+  python-bim-ocr:
+    image: buildmind/python-bim-ocr:latest
+    container_name: buildmind-python-microservice
+    restart: unless-stopped
+    ports:
+      - "8090:8090"
+    environment:
+      - PYTORCH_DEVICE=cpu
+    networks:
+      - buildmind-net
+
+volumes:
+  pgdata:
+  redisdata:
+  n8ndata:
+
+networks:
+  buildmind-net:
+    driver: bridge

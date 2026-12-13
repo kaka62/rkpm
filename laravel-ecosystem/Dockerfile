@@ -4,11 +4,10 @@ RUN apk add --no-cache \
     bash \
     git \
     curl \
-    libpq-dev \
     libzip-dev \
     icu-dev \
     oniguruma-dev \
-    && docker-php-ext-install pdo pdo_pgsql pgsql bcmath intl pcntl zip opcache \
+    && docker-php-ext-install pdo pdo_mysql mysqli bcmath intl pcntl zip opcache \
     && pecl install redis \
     && docker-php-ext-enable redis
 

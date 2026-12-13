@@ -2,22 +2,19 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
     public function up(): void
     {
-        DB::statement('CREATE EXTENSION IF NOT EXISTS vector');
-
         Schema::create('tenants', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->string('name');
             $table->string('slug')->unique();
             $table->string('subscription_tier')->default('growth');
             $table->integer('monthly_ai_quota')->default(500);
-            $table->jsonb('ai_config')->default('{}');
+            $table->json('ai_config')->nullable();
             $table->boolean('is_active')->default(true);
             $table->timestamps();
         });
@@ -28,10 +25,11 @@ return new class extends Migration
             $table->string('code');
             $table->string('name');
             $table->string('client_name');
+            $table->string('location')->default('Indonesia');
             $table->string('status')->default('tendering');
             $table->decimal('contract_value', 18, 2)->default(0);
             $table->decimal('overhead_margin_pct', 5, 2)->default(12.50);
-            $table->string('currency', 3)->default('USD');
+            $table->string('currency', 3)->default('IDR');
             $table->timestamps();
             $table->unique(['tenant_id', 'code']);
         });
@@ -76,12 +74,12 @@ return new class extends Migration
             $table->foreignUuid('tenant_id')->constrained('tenants')->cascadeOnDelete();
             $table->foreignUuid('document_id')->constrained('documents')->cascadeOnDelete();
             $table->integer('chunk_index');
-            $table->text('content');
+            $table->longText('content');
+            $table->json('embedding')->nullable();
             $table->timestamps();
+            $table->index('tenant_id');
+            $table->fullText('content');
         });
-
-        DB::statement('ALTER TABLE document_chunks ADD COLUMN embedding vector(1536)');
-        DB::statement('CREATE INDEX document_chunks_embedding_hnsw ON document_chunks USING hnsw (embedding vector_cosine_ops)');
 
         Schema::create('ai_agent_runs', function (Blueprint $table) {
             $table->uuid('id')->primary();
@@ -90,8 +88,8 @@ return new class extends Migration
             $table->string('agent_key');
             $table->string('status')->default('queued');
             $table->text('directive');
-            $table->jsonb('tool_calls')->default('[]');
-            $table->jsonb('structured_output')->nullable();
+            $table->json('tool_calls')->nullable();
+            $table->json('structured_output')->nullable();
             $table->boolean('requires_approval')->default(true);
             $table->foreignId('approved_by')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('approved_at')->nullable();
@@ -106,7 +104,7 @@ return new class extends Migration
             $table->string('action');
             $table->string('subject_type');
             $table->string('subject_id');
-            $table->jsonb('metadata')->default('{}');
+            $table->json('metadata')->nullable();
             $table->timestamp('created_at')->useCurrent();
             $table->index(['tenant_id', 'created_at']);
         });

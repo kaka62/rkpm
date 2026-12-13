@@ -10,7 +10,7 @@ services:
     env_file:
       - .env
     depends_on:
-      postgres:
+      mysql:
         condition: service_healthy
       redis:
         condition: service_healthy
@@ -29,24 +29,26 @@ services:
     depends_on:
       - app
       - redis
-      - postgres
+      - mysql
     networks:
       - buildmind-net
 
-  postgres:
-    image: pgvector/pgvector:pg16
-    container_name: buildmind-postgres-pgvector
+  mysql:
+    image: mysql:8.4
+    container_name: buildmind-mysql
     restart: unless-stopped
     environment:
-      POSTGRES_DB: buildmind
-      POSTGRES_USER: buildmind_user
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      MYSQL_DATABASE: buildmind
+      MYSQL_USER: buildmind_user
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
     ports:
-      - "5432:5432"
+      - "3306:3306"
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      - mysqldata:/var/lib/mysql
+      - ./database/buildmind_mysql_seed.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U buildmind_user -d buildmind"]
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -u root -p$${MYSQL_ROOT_PASSWORD}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -96,7 +98,7 @@ services:
       - buildmind-net
 
 volumes:
-  pgdata:
+  mysqldata:
   redisdata:
   n8ndata:
 

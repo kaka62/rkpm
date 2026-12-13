@@ -10,7 +10,6 @@
     "livewire/livewire": "^3.5",
     "filament/filament": "^3.2",
     "openai-php/laravel": "^0.10",
-    "pgvector/pgvector": "^0.2",
     "predis/predis": "^2.2",
     "spatie/laravel-permission": "^6.9",
     "spatie/laravel-activitylog": "^4.8"

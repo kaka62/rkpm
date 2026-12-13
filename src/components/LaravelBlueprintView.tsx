@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, Code2, Copy, FileCode2 } from 'lucide-react';
+import { Check, Code2, Copy, Download, FileCode2 } from 'lucide-react';
 import { api } from '../lib/api.ts';
 
 export function LaravelBlueprintView() {
@@ -18,7 +18,9 @@ export function LaravelBlueprintView() {
         setFiles(res.files);
         if (res.files.length > 0) {
           const preferred =
-            res.files.find((f) => f.path.includes('OrchestratorService.php')) || res.files[0];
+            res.files.find((f) => f.path.includes('buildmind_mysql_seed.sql')) ||
+            res.files.find((f) => f.path.includes('OrchestratorService.php')) ||
+            res.files[0];
           setSelectedPath(preferred.path);
         }
       })
@@ -48,6 +50,20 @@ export function LaravelBlueprintView() {
     setTimeout(() => setCopied(false), 1800);
   }
 
+  function handleDownload() {
+    if (!content || !selectedPath) return;
+    const filename = selectedPath.split('/').pop() || 'buildmind-file.txt';
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
   return (
     <div className="space-y-6">
       <div>
@@ -55,7 +71,7 @@ export function LaravelBlueprintView() {
           Cetak Biru Kode Monolit Modular Laravel 12
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Basis kode lengkap PHP 8.3, Laravel 12, Livewire 3, Filament 3, Horizon, migrasi pgvector, n8n, jembatan Python, dan Docker Compose tersedia pada folder <span className="font-mono">laravel-ecosystem/</span>.
+          Basis kode PHP 8.3, Laravel 12, Livewire 3, Filament 3, Horizon, migrasi MySQL 8, serta skema &amp; data SQL siap impor (<span className="font-mono">database/buildmind_mysql_seed.sql</span>) tersedia pada folder <span className="font-mono">laravel-ecosystem/</span>.
         </p>
       </div>
 
@@ -97,14 +113,24 @@ export function LaravelBlueprintView() {
             <span className="font-mono text-xs text-slate-300 truncate">
               laravel-ecosystem/{selectedPath}
             </span>
-            <button
-              type="button"
-              onClick={handleCopy}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-200 bg-slate-800 hover:bg-slate-700 rounded-md whitespace-nowrap shrink-0"
-            >
-              {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copied ? 'Tersalin' : 'Salin Kode'}</span>
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={handleDownload}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[#1D4ED8] hover:bg-blue-700 rounded-md whitespace-nowrap"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Unduh Berkas</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleCopy}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-200 bg-slate-800 hover:bg-slate-700 rounded-md whitespace-nowrap"
+              >
+                {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copied ? 'Tersalin' : 'Salin Kode'}</span>
+              </button>
+            </div>
           </div>
           <pre className="p-4 text-xs font-mono leading-relaxed overflow-x-auto max-h-[620px] text-slate-200">
             <code>{content}</code>
